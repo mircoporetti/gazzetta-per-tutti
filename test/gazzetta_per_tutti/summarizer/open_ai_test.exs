@@ -27,15 +27,22 @@ defmodule GazzettaPerTutti.Summarizer.OpenAITest do
     }
   end
 
-  test "returns the explanation written by the model" do
-    openai_replies(reply("  Cambiano le regole per la plastica riciclata.\n"))
+  test "returns the explanation written by the model, with the main changes" do
+    openai_replies(
+      reply(
+        ~s({"summary": "Cambiano le regole per la plastica riciclata.", "changes": ["Più plastica riciclata negli imballaggi."]})
+      )
+    )
 
-    assert {:ok, "Cambiano le regole per la plastica riciclata."} =
-             OpenAI.summarize(law(), "Art. 1 ...")
+    assert {:ok,
+            %{
+              summary: "Cambiano le regole per la plastica riciclata.",
+              changes: ["Più plastica riciclata negli imballaggi."]
+            }} = OpenAI.summarize(law(), "Art. 1 ...")
   end
 
   test "sends the act's text to gpt-4o-mini, authenticated" do
-    openai_replies(reply("Spiegazione"))
+    openai_replies(reply(~s({"summary": "Spiegazione", "changes": []})))
 
     OpenAI.summarize(law(), "Art. 1 Il testo della legge")
 
@@ -43,6 +50,11 @@ defmodule GazzettaPerTutti.Summarizer.OpenAITest do
     assert conn.request_path == "/v1/chat/completions"
     assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer test-api-key"]
     assert body["model"] == "gpt-4o-mini"
+
+    assert %{"type" => "json_schema", "json_schema" => %{"strict" => true, "schema" => schema}} =
+             body["response_format"]
+
+    assert schema["required"] == ["summary", "changes"]
     assert Enum.any?(body["messages"], &(&1["content"] =~ "Art. 1 Il testo della legge"))
   end
 

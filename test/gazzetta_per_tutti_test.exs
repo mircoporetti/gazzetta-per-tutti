@@ -4,6 +4,7 @@ defmodule GazzettaPerTuttiTest do
   import Mox
   import GazzettaPerTutti.ActsFixtures
 
+  alias GazzettaPerTutti.ActRepository.Postgres
   alias GazzettaPerTutti.GazzettaMock
   alias GazzettaPerTutti.SummarizerMock
 
@@ -23,13 +24,22 @@ defmodule GazzettaPerTuttiTest do
 
       explained_as(fn act, "Testo di 26G00217" ->
         assert act.code == "26G00217"
-        {:ok, "Cambiano le regole per la plastica riciclata usata per il cibo."}
+
+        {:ok,
+         explanation("Cambiano le regole per la plastica riciclata usata per il cibo.", [
+           "Le aziende possono usare più plastica riciclata negli imballaggi del cibo."
+         ])}
       end)
 
       assert {:ok, %{new: 1, explained: 1}} = GazzettaPerTutti.check_new_acts()
 
       assert [act] = GazzettaPerTutti.list_acts()
       assert act.summary == "Cambiano le regole per la plastica riciclata usata per il cibo."
+
+      assert act.changes == [
+               "Le aziende possono usare più plastica riciclata negli imballaggi del cibo."
+             ]
+
       assert act.url == "https://www.gazzettaufficiale.it/eli/id/2026/10/30/26G00217/SG"
       assert act.type == "Decreto legislativo"
       assert act.law
@@ -38,7 +48,10 @@ defmodule GazzettaPerTuttiTest do
     test "an act already explained is never explained again" do
       published_in_gazzetta([law()])
       full_text_available()
-      expect(SummarizerMock, :summarize, 1, fn _act, _text -> {:ok, "Spiegazione"} end)
+
+      expect(SummarizerMock, :summarize, 1, fn _act, _text ->
+        {:ok, explanation("Spiegazione")}
+      end)
 
       {:ok, _} = GazzettaPerTutti.check_new_acts()
 
@@ -54,9 +67,37 @@ defmodule GazzettaPerTuttiTest do
       assert {:ok, %{new: 1, explained: 0}} = GazzettaPerTutti.check_new_acts()
       assert [%{summary: nil}] = GazzettaPerTutti.list_acts()
 
-      expect(SummarizerMock, :summarize, fn _act, _text -> {:ok, "Spiegazione"} end)
+      expect(SummarizerMock, :summarize, fn _act, _text -> {:ok, explanation("Spiegazione")} end)
       assert {:ok, %{new: 0, explained: 1}} = GazzettaPerTutti.check_new_acts()
       assert [%{summary: "Spiegazione"}] = GazzettaPerTutti.list_acts()
+    end
+
+    test "an act explained before the list of changes existed is explained again" do
+      Postgres.insert_new([%{law() | summary: "Vecchia spiegazione"}])
+      published_in_gazzetta([])
+      full_text_available()
+
+      explained_as(fn _act, _text ->
+        {:ok, explanation("Nuova spiegazione", ["Cambia una regola"])}
+      end)
+
+      assert [%{summary: "Vecchia spiegazione", changes: nil}] = GazzettaPerTutti.list_acts()
+      assert {:ok, %{new: 0, explained: 1}} = GazzettaPerTutti.check_new_acts()
+
+      assert [%{summary: "Nuova spiegazione", changes: ["Cambia una regola"]}] =
+               GazzettaPerTutti.list_acts()
+    end
+
+    test "an act with no changes to list is not explained again" do
+      published_in_gazzetta([law()])
+      full_text_available()
+
+      expect(SummarizerMock, :summarize, 1, fn _act, _text -> {:ok, explanation("Una nomina")} end)
+
+      {:ok, _} = GazzettaPerTutti.check_new_acts()
+
+      assert {:ok, %{new: 0, explained: 0}} = GazzettaPerTutti.check_new_acts()
+      assert [%{changes: []}] = GazzettaPerTutti.list_acts()
     end
 
     test "when the full text can't be read the act is not explained, and stays listed" do
@@ -78,7 +119,7 @@ defmodule GazzettaPerTuttiTest do
       GazzettaPerTutti.subscribe()
       published_in_gazzetta([law()])
       full_text_available()
-      explained_as(fn _act, _text -> {:ok, "Spiegazione"} end)
+      explained_as(fn _act, _text -> {:ok, explanation("Spiegazione")} end)
 
       {:ok, _} = GazzettaPerTutti.check_new_acts()
 
@@ -96,7 +137,7 @@ defmodule GazzettaPerTuttiTest do
       ])
 
       full_text_available()
-      explained_as(fn _act, _text -> {:ok, "Spiegazione"} end)
+      explained_as(fn _act, _text -> {:ok, explanation("Spiegazione")} end)
       {:ok, _} = GazzettaPerTutti.check_new_acts()
       :ok
     end

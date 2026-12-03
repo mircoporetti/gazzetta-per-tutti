@@ -29,5 +29,8 @@ defmodule GazzettaPerTutti.ActsFixtures do
     |> Act.new()
   end
 
+  def explanation(summary \\ "Spiegazione semplice", changes \\ []),
+    do: %{summary: summary, changes: changes}
+
   def fixture(name), do: File.read!(Path.join([__DIR__, "fixtures", "gazzetta", name]))
 end

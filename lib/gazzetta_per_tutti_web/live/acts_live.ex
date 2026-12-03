@@ -183,6 +183,24 @@ defmodule GazzettaPerTuttiWeb.ActsLive do
         <p class="act-summary mt-4 leading-relaxed text-stone-700 dark:text-stone-300">
           {@act.summary}
         </p>
+
+        <section :if={@act.changes not in [nil, []]} class="act-changes mt-5">
+          <h3 class="text-xs font-semibold uppercase tracking-wide text-stone-400">
+            Cosa cambia
+          </h3>
+          <ul class="mt-2 space-y-2">
+            <li
+              :for={change <- @act.changes}
+              class="act-change flex gap-3 leading-relaxed text-stone-700 dark:text-stone-300"
+            >
+              <span
+                aria-hidden="true"
+                class="mt-2.5 size-1.5 shrink-0 rounded-full bg-emerald-500 dark:bg-emerald-400"
+              ></span>
+              <span>{change}</span>
+            </li>
+          </ul>
+        </section>
       <% else %>
         <p class="act-summary-pending mt-4 flex items-center gap-2 text-sm italic text-stone-400">
           <.icon name="hero-sparkles" class="size-4 motion-safe:animate-pulse" />

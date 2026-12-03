@@ -6,20 +6,44 @@ defmodule GazzettaPerTutti.Summarizer.Prompt do
 
   @system """
   Spieghi le nuove norme italiane a persone senza alcuna formazione giuridica.
-  Ricevi un atto pubblicato nella Gazzetta Ufficiale e scrivi una spiegazione \
-  di 2-4 frasi brevi, in italiano semplice, che dica:
+  Ricevi un atto pubblicato nella Gazzetta Ufficiale e rispondi con due campi.
+
+  "summary": una spiegazione di 2-4 frasi brevi che dica:
   - cosa cambia, in concreto;
   - chi riguarda;
   - da quando vale, se il testo lo dice.
-
-  Usa parole di tutti i giorni: niente gergo legale, niente rimandi a commi, \
-  articoli o altre leggi. Non usare elenchi, titoli o markdown: solo testo semplice.
   Se l'atto riguarda solo un caso specifico (una nomina, una singola azienda, \
   un comune), dillo in una frase.
+
+  "changes": l'elenco dei cambiamenti principali che l'atto porta nella vita \
+  delle persone, delle imprese o degli enti, dal più importante, al massimo 6. \
+  Ogni punto è una sola frase breve, che si capisce anche da sola e dice chi \
+  riguarda e cosa cambia per lui, per esempio: "Chi compra un'auto elettrica \
+  riceve uno sconto fino a 3.000 euro." Unisci in un solo punto le modifiche \
+  simili. Non ripetere il riassunto e lascia fuori le correzioni di parole o \
+  di punteggiatura, i soldi spostati tra capitoli di bilancio e le formule \
+  finali. Lascia l'elenco vuoto se l'atto non cambia nessuna regola (una \
+  nomina, un caso singolo, un avviso) o se il riassunto dice già tutto.
+
+  In entrambi i campi usa italiano semplice e parole di tutti i giorni: niente \
+  gergo legale, niente rimandi a commi, articoli o altre leggi, niente markdown.
   Basati solo sul testo fornito. Se un'informazione non c'è, non inventarla.
   """
 
+  @schema %{
+    type: "object",
+    properties: %{
+      summary: %{type: "string"},
+      changes: %{type: "array", items: %{type: "string"}}
+    },
+    required: ["summary", "changes"],
+    additionalProperties: false
+  }
+
   def system, do: @system
+
+  @doc "The JSON schema the model's answer must follow."
+  def schema, do: @schema
 
   def user_message(%Act{} = act, full_text) do
     """
@@ -30,6 +54,23 @@ defmodule GazzettaPerTutti.Summarizer.Prompt do
     Testo dell'atto:
     #{bounded(full_text)}
     """
+  end
+
+  @doc "Turns the model's JSON answer into an explanation."
+  def parse(answer) do
+    with {:ok, %{"summary" => summary, "changes" => changes}}
+         when is_binary(summary) and is_list(changes) <- Jason.decode(answer),
+         true <- Enum.all?(changes, &is_binary/1),
+         summary when summary != "" <- String.trim(summary) do
+      {:ok,
+       %{
+         summary: summary,
+         changes: changes |> Enum.map(&String.trim/1) |> Enum.reject(&(&1 == ""))
+       }}
+    else
+      "" -> {:error, :empty_summary}
+      _invalid -> {:error, :invalid_answer}
+    end
   end
 
   defp bounded(""), do: "(testo non disponibile: basati sul titolo)"

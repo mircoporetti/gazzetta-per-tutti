@@ -20,4 +20,29 @@ defmodule GazzettaPerTutti.Summarizer.PromptTest do
 
     assert String.length(message) < div(String.length(huge_text), 4)
   end
+
+  describe "parse/1" do
+    test "reads the explanation and its changes, tidied up" do
+      answer =
+        ~s({"summary": " Cambia il bollo auto. ", "changes": [" Si paga meno. ", "", "Si paga online."]})
+
+      assert {:ok,
+              %{summary: "Cambia il bollo auto.", changes: ["Si paga meno.", "Si paga online."]}} =
+               Prompt.parse(answer)
+    end
+
+    test "an empty list of changes is a valid answer" do
+      assert {:ok, %{changes: []}} = Prompt.parse(~s({"summary": "Una nomina.", "changes": []}))
+    end
+
+    test "an answer without a summary is not used" do
+      assert {:error, :empty_summary} = Prompt.parse(~s({"summary": " ", "changes": []}))
+    end
+
+    test "an answer that doesn't follow the schema is not used" do
+      assert {:error, :invalid_answer} = Prompt.parse("Cambia il bollo auto.")
+      assert {:error, :invalid_answer} = Prompt.parse(~s({"summary": "Ok"}))
+      assert {:error, :invalid_answer} = Prompt.parse(~s({"summary": "Ok", "changes": [1]}))
+    end
+  end
 end

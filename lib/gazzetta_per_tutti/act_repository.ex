@@ -8,6 +8,7 @@ defmodule GazzettaPerTutti.ActRepository do
 
   @callback save_summary(Act.t()) :: Act.t()
 
+  @doc "Acts not explained yet, or explained before their list of changes existed."
   @callback list_unsummarized(limit :: pos_integer()) :: [Act.t()]
 
   @callback list(keyword()) :: [Act.t()]

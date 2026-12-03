@@ -40,8 +40,8 @@ defmodule GazzettaPerTutti do
 
   defp explain(%Act{} = act) do
     with {:ok, full_text} <- gazzetta().full_text(act),
-         {:ok, summary} <- summarizer().summarize(act, full_text) do
-      act = act |> Act.summarize(summary) |> repository().save_summary()
+         {:ok, explanation} <- summarizer().summarize(act, full_text) do
+      act = act |> Act.summarize(explanation) |> repository().save_summary()
       broadcast(:act_explained, act)
       {:ok, act}
     else

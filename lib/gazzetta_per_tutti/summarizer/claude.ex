@@ -21,7 +21,10 @@ defmodule GazzettaPerTutti.Summarizer.Claude do
       model: @model,
       # Thinking counts towards max_tokens.
       max_tokens: 4_000,
-      output_config: %{effort: "low"},
+      output_config: %{
+        effort: "low",
+        format: %{type: "json_schema", schema: Prompt.schema()}
+      },
       system: Prompt.system(),
       messages: [%{role: "user", content: Prompt.user_message(act, full_text)}]
     }
@@ -45,12 +48,8 @@ defmodule GazzettaPerTutti.Summarizer.Claude do
        ) do
     body["content"]
     |> Enum.filter(&(&1["type"] == "text"))
-    |> Enum.map_join("\n", & &1["text"])
-    |> String.trim()
-    |> case do
-      "" -> {:error, :empty_summary}
-      summary -> {:ok, summary}
-    end
+    |> Enum.map_join(& &1["text"])
+    |> Prompt.parse()
   end
 
   defp handle_response({:ok, %Req.Response{status: 200, body: %{"stop_reason" => reason}}}),

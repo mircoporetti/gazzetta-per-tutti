@@ -18,6 +18,7 @@ defmodule GazzettaPerTutti.ActRepository.Postgres do
     :law,
     :published_on,
     :summary,
+    :changes,
     :summarized_at
   ]
 
@@ -49,6 +50,7 @@ defmodule GazzettaPerTutti.ActRepository.Postgres do
     |> Repo.update_all(
       set: [
         summary: act.summary,
+        changes: act.changes,
         summarized_at: act.summarized_at,
         updated_at: DateTime.utc_now(:second)
       ]
@@ -59,7 +61,7 @@ defmodule GazzettaPerTutti.ActRepository.Postgres do
 
   @impl true
   def list_unsummarized(limit) do
-    from(r in ActRecord, where: is_nil(r.summary))
+    from(r in ActRecord, where: is_nil(r.changes))
     |> most_recent_first()
     |> limit(^limit)
     |> Repo.all()

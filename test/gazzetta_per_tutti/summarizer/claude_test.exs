@@ -25,15 +25,22 @@ defmodule GazzettaPerTutti.Summarizer.ClaudeTest do
     }
   end
 
-  test "returns the explanation written by Claude" do
-    claude_replies(reply("  Cambiano le regole per la plastica riciclata.\n"))
+  test "returns the explanation written by Claude, with the main changes" do
+    claude_replies(
+      reply(
+        ~s({"summary": "Cambiano le regole per la plastica riciclata.", "changes": ["Più plastica riciclata negli imballaggi."]})
+      )
+    )
 
-    assert {:ok, "Cambiano le regole per la plastica riciclata."} =
-             Claude.summarize(law(), "Art. 1 ...")
+    assert {:ok,
+            %{
+              summary: "Cambiano le regole per la plastica riciclata.",
+              changes: ["Più plastica riciclata negli imballaggi."]
+            }} = Claude.summarize(law(), "Art. 1 ...")
   end
 
   test "sends the act's text to Claude Haiku, authenticated" do
-    claude_replies(reply("Spiegazione"))
+    claude_replies(reply(~s({"summary": "Spiegazione", "changes": []})))
 
     Claude.summarize(law(), "Art. 1 Il testo della legge")
 
@@ -42,6 +49,10 @@ defmodule GazzettaPerTutti.Summarizer.ClaudeTest do
     assert Plug.Conn.get_req_header(conn, "x-api-key") == ["test-api-key"]
     assert Plug.Conn.get_req_header(conn, "anthropic-version") == ["2026-10-21"]
     assert %{"model" => "claude-haiku-5-5", "output_config" => %{"effort" => "low"}} = body
+
+    assert %{"type" => "json_schema", "schema" => %{"required" => ["summary", "changes"]}} =
+             body["output_config"]["format"]
+
     assert [%{"role" => "user", "content" => content}] = body["messages"]
     assert content =~ "Art. 1 Il testo della legge"
   end

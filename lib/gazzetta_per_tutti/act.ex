@@ -9,6 +9,7 @@ defmodule GazzettaPerTutti.Act do
     :url,
     :published_on,
     :summary,
+    :changes,
     :summarized_at,
     law: false
   ]
@@ -22,6 +23,7 @@ defmodule GazzettaPerTutti.Act do
           url: String.t(),
           published_on: Date.t(),
           summary: String.t() | nil,
+          changes: [String.t()] | nil,
           summarized_at: DateTime.t() | nil,
           law: boolean()
         }
@@ -36,8 +38,8 @@ defmodule GazzettaPerTutti.Act do
     %{act | type: type_from(act), law: Regex.match?(@law_code, act.code)}
   end
 
-  def summarize(%__MODULE__{} = act, summary, at \\ DateTime.utc_now(:second)) do
-    %{act | summary: summary, summarized_at: at}
+  def summarize(%__MODULE__{} = act, explanation, at \\ DateTime.utc_now(:second)) do
+    %{act | summary: explanation.summary, changes: explanation.changes, summarized_at: at}
   end
 
   defp type_from(%__MODULE__{heading: heading, issuer: issuer}) do

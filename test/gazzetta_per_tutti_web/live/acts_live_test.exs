@@ -10,17 +10,17 @@ defmodule GazzettaPerTuttiWeb.ActsLiveTest do
 
   setup :verify_on_exit!
 
-  defp published_in_gazzetta(acts, summary \\ "Spiegazione semplice") do
+  defp published_in_gazzetta(acts, explanation \\ explanation()) do
     stub(GazzettaMock, :recent_acts, fn -> {:ok, acts} end)
     stub(GazzettaMock, :full_text, fn _act -> {:ok, "Testo"} end)
-    stub(SummarizerMock, :summarize, fn _act, _text -> {:ok, summary} end)
+    stub(SummarizerMock, :summarize, fn _act, _text -> {:ok, explanation} end)
     {:ok, _} = GazzettaPerTutti.check_new_acts()
   end
 
   test "a reader sees the latest acts explained, with a link to the official text", %{conn: conn} do
     published_in_gazzetta(
       [law()],
-      "Cambiano le regole per la plastica riciclata usata per il cibo."
+      explanation("Cambiano le regole per la plastica riciclata usata per il cibo.")
     )
 
     {:ok, view, _html} = live(conn, ~p"/")
@@ -32,6 +32,30 @@ defmodule GazzettaPerTuttiWeb.ActsLiveTest do
              view,
              ~s(#act-26G00217 a.act-source[href="https://www.gazzettaufficiale.it/eli/id/2026/10/30/26G00217/SG"])
            )
+  end
+
+  test "a reader sees the main changes of an act as a list", %{conn: conn} do
+    published_in_gazzetta(
+      [law()],
+      explanation("Cambiano le regole per la plastica riciclata.", [
+        "Le aziende possono usare più plastica riciclata negli imballaggi del cibo.",
+        "I controlli sulla plastica riciclata diventano più frequenti."
+      ])
+    )
+
+    {:ok, view, _html} = live(conn, ~p"/")
+
+    assert has_element?(view, "#act-26G00217 .act-change", "più plastica riciclata")
+    assert has_element?(view, "#act-26G00217 .act-change", "controlli")
+  end
+
+  test "an act with no changes to list shows only its explanation", %{conn: conn} do
+    published_in_gazzetta([law()], explanation("Una nomina.", []))
+
+    {:ok, view, _html} = live(conn, ~p"/")
+
+    assert has_element?(view, "#act-26G00217 .act-summary", "Una nomina.")
+    refute has_element?(view, "#act-26G00217 .act-changes")
   end
 
   test "the most recent acts come first", %{conn: conn} do
@@ -92,7 +116,7 @@ defmodule GazzettaPerTuttiWeb.ActsLiveTest do
     assert has_element?(view, "#act-26G00217 .act-summary-pending")
     refute has_element?(view, "#acts-empty")
 
-    stub(SummarizerMock, :summarize, fn _act, _text -> {:ok, "Ora è spiegato"} end)
+    stub(SummarizerMock, :summarize, fn _act, _text -> {:ok, explanation("Ora è spiegato")} end)
     {:ok, _} = GazzettaPerTutti.check_new_acts()
 
     assert has_element?(view, "#act-26G00217 .act-summary", "Ora è spiegato")

@@ -18,8 +18,12 @@ defmodule GazzettaPerTutti.Summarizer.OpenAI do
   defp request_summary(api_key, act, full_text) do
     body = %{
       model: config(:model) || @default_model,
-      max_tokens: 500,
+      max_tokens: 1_200,
       temperature: 0.2,
+      response_format: %{
+        type: "json_schema",
+        json_schema: %{name: "explanation", strict: true, schema: Prompt.schema()}
+      },
       messages: [
         %{role: "system", content: Prompt.system()},
         %{role: "user", content: Prompt.user_message(act, full_text)}
@@ -48,10 +52,7 @@ defmodule GazzettaPerTutti.Summarizer.OpenAI do
 
       %{"finish_reason" => "stop", "message" => %{"content" => content}}
       when is_binary(content) ->
-        case String.trim(content) do
-          "" -> {:error, :empty_summary}
-          summary -> {:ok, summary}
-        end
+        Prompt.parse(content)
 
       %{"finish_reason" => reason} ->
         {:error, {:finish_reason, reason}}

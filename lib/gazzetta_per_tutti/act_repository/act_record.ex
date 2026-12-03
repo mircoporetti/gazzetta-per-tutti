@@ -12,6 +12,7 @@ defmodule GazzettaPerTutti.ActRepository.ActRecord do
     field :law, :boolean, default: false
     field :published_on, :date
     field :summary, :string
+    field :changes, {:array, :string}
     field :summarized_at, :utc_datetime
 
     timestamps(type: :utc_datetime)
