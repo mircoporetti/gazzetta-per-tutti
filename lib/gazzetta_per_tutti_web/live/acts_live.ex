@@ -242,25 +242,52 @@ defmodule GazzettaPerTuttiWeb.ActsLive do
   attr :segments, :list, required: true
   attr :code, :string, required: true
 
-  # On one line, unformatted: whitespace around a term would show before punctuation.
   defp explained(assigns) do
     ~H"""
     <span phx-no-format><%= for segment <- @segments do %><%= case segment do %><% {text, entry} -> %><.glossary_term text={text} entry={entry} id={"term-#{@code}-#{entry.id}"} /><% text -> %>{text}<% end %><% end %></span>
     """
   end
 
-  attr :id, :string, required: true
   attr :text, :string, required: true
   attr :entry, :map, required: true
+  attr :id, :string, required: true
 
-  # The definition opens below the line of the term, as wide as the card (its
-  # positioned ancestor), so it never runs off a narrow screen.
   defp glossary_term(assigns) do
     ~H"""
-    <span
+    <.definition
+      id={@id}
+      term={@entry.term}
+      definition={@entry.definition}
+      anchor={@entry.id}
       class="glossary-term"
-      phx-click-away={hide_term(@id)}
-      phx-window-keydown={hide_term(@id)}
+      trigger_class="cursor-help rounded-sm underline decoration-emerald-500/70 decoration-dotted decoration-2 underline-offset-4 transition hover:bg-emerald-50 hover:decoration-emerald-600 dark:decoration-emerald-400/70 dark:hover:bg-emerald-950/60"
+      popover_class="glossary-definition inset-x-4 sm:inset-x-6"
+      label={@text}
+    />
+    """
+  end
+
+  attr :id, :string, required: true
+  attr :term, :string, required: true
+  attr :definition, :string, required: true
+  attr :anchor, :string, required: true, doc: "the term's anchor on the glossary page"
+  attr :class, :any, default: nil
+  attr :trigger_class, :any, default: nil
+  attr :popover_class, :any, default: nil
+
+  attr :label, :string,
+    default: nil,
+    doc: "the trigger's text, when it goes inside a sentence and must not get spaces around"
+
+  slot :inner_block, doc: "the trigger's content, when it's not just `label`"
+
+  defp definition(assigns) do
+    ~H"""
+    <span
+      id={"#{@id}-wrapper"}
+      class={["group/term", @class]}
+      phx-click-away={close_definition(@id)}
+      phx-window-keydown={close_definition(@id)}
       phx-key="Escape"
       phx-no-format
     ><button
@@ -268,20 +295,26 @@ defmodule GazzettaPerTuttiWeb.ActsLive do
         id={"#{@id}-button"}
         aria-expanded="false"
         aria-controls={@id}
-        phx-click={JS.toggle(to: "##{@id}") |> JS.toggle_attribute({"aria-expanded", "true", "false"})}
-        class="cursor-help rounded-sm underline decoration-emerald-500/70 decoration-dotted decoration-2 underline-offset-4 transition hover:bg-emerald-50 hover:decoration-emerald-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:decoration-emerald-400/70 dark:hover:bg-emerald-950/60"
-      >{@text}</button><span
+        phx-click={JS.toggle_class("is-open", to: "##{@id}-wrapper") |> JS.toggle_attribute({"aria-expanded", "true", "false"})}
+        class={["focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600", @trigger_class]}
+      >{@label || render_slot(@inner_block)}</button><span
         id={@id}
-        class="glossary-definition absolute inset-x-4 z-10 mt-2 hidden rounded-xl border border-stone-200 bg-white p-4 text-sm leading-relaxed text-stone-700 shadow-lg sm:inset-x-6 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200"
-      ><span class="block font-semibold text-stone-900 dark:text-stone-50">{@entry.term}</span><span class="mt-1 block">{@entry.definition}</span><.link
-          navigate={~p"/glossario##{@entry.id}"}
+        class={[
+          "absolute z-10 mt-2 hidden rounded-xl border border-stone-200 bg-white p-4 text-left text-sm font-normal normal-case leading-relaxed tracking-normal text-stone-700 shadow-lg group-hover/term:block group-[.is-open]/term:block dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200",
+          # Bridges the gap below the term, so the pointer can reach the link without closing it.
+          "before:absolute before:inset-x-0 before:-top-2 before:h-2 before:content-['']",
+          @popover_class
+        ]}
+      ><span class="block font-semibold text-stone-900 dark:text-stone-50">{@term}</span><span class="mt-1 block">{@definition}</span><.link
+          navigate={~p"/glossario##{@anchor}"}
           class="mt-2 inline-block text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-400"
         >Altre parole nel glossario</.link></span></span>
     """
   end
 
-  defp hide_term(id) do
-    JS.hide(to: "##{id}") |> JS.set_attribute({"aria-expanded", "false"}, to: "##{id}-button")
+  defp close_definition(id) do
+    JS.remove_class("is-open", to: "##{id}-wrapper")
+    |> JS.set_attribute({"aria-expanded", "false"}, to: "##{id}-button")
   end
 
   attr :act, Act, required: true
@@ -291,37 +324,26 @@ defmodule GazzettaPerTuttiWeb.ActsLive do
 
     ~H"""
     <%= if @definition do %>
-      <%!-- Clicking outside or pressing Escape closes the definition --%>
-      <details
+      <.definition
         id={"act-type-#{@act.code}"}
-        class="act-type group/term relative"
-        phx-click-away={JS.remove_attribute("open")}
-        phx-window-keydown={JS.remove_attribute("open")}
-        phx-key="Escape"
-      >
-        <summary class={[
+        term={@act.type}
+        definition={@definition}
+        anchor={Glossary.act_type_anchor(@act)}
+        class="act-type relative"
+        trigger_class={[
           act_type_badge_class(@act),
-          "inline-flex cursor-pointer list-none items-center gap-1 transition hover:ring-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 [&::-webkit-details-marker]:hidden",
+          "inline-flex cursor-help items-center gap-1 transition hover:ring-2",
           if(@act.law,
             do: "hover:ring-emerald-200 dark:hover:ring-emerald-800",
             else: "hover:ring-stone-200 dark:hover:ring-stone-700"
           )
-        ]}>
-          {@act.type}
-          <.icon name="hero-question-mark-circle-mini" class="size-3.5 opacity-60" />
-          <span class="sr-only">: che cos'è?</span>
-        </summary>
-        <div class="act-type-definition absolute left-0 top-full z-10 mt-2 w-80 max-w-[calc(100vw-4rem)] rounded-xl border border-stone-200 bg-white p-4 text-sm normal-case leading-relaxed tracking-normal text-stone-700 shadow-lg motion-safe:transition dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200">
-          <p class="font-semibold text-stone-900 dark:text-stone-50">{@act.type}</p>
-          <p class="mt-1">{@definition}</p>
-          <.link
-            navigate={~p"/glossario##{Glossary.act_type_anchor(@act)}"}
-            class="mt-2 inline-block text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-400"
-          >
-            Altre parole nel glossario
-          </.link>
-        </div>
-      </details>
+        ]}
+        popover_class="act-type-definition left-0 top-full w-80 max-w-[calc(100vw-4rem)]"
+      >
+        {@act.type}
+        <.icon name="hero-question-mark-circle-mini" class="size-3.5 opacity-60" />
+        <span class="sr-only">: che cos'è?</span>
+      </.definition>
     <% else %>
       <span class={act_type_badge_class(@act)}>{@act.type}</span>
     <% end %>

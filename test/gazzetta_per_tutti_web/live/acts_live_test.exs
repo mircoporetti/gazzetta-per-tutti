@@ -133,7 +133,7 @@ defmodule GazzettaPerTuttiWeb.ActsLiveTest do
 
     {:ok, view, _html} = live(conn, ~p"/")
 
-    assert has_element?(view, "#act-26G00217 .act-type summary", "Decreto legislativo")
+    assert has_element?(view, "#act-26G00217 .act-type button", "Decreto legislativo")
 
     assert has_element?(
              view,
