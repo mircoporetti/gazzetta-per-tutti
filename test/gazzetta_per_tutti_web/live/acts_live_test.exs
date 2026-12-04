@@ -142,6 +142,42 @@ defmodule GazzettaPerTuttiWeb.ActsLiveTest do
            )
   end
 
+  test "a reader can find out what a word in the explanation means, right where it is", %{
+    conn: conn
+  } do
+    published_in_gazzetta(
+      [law()],
+      explanation("Vale dal giorno dopo la pubblicazione in Gazzetta Ufficiale.", [
+        "Anche i BTP cambiano, lo dice la Gazzetta Ufficiale."
+      ])
+    )
+
+    {:ok, view, _html} = live(conn, ~p"/")
+
+    term = "#act-26G00217 .act-summary #term-26G00217-gazzetta-ufficiale"
+    assert has_element?(view, "#{term}-button[aria-expanded=false]", "Gazzetta Ufficiale")
+    assert has_element?(view, term, "Il giornale ufficiale dello Stato italiano")
+    assert has_element?(view, ~s(#{term} a[href="/glossario#gazzetta-ufficiale"]))
+
+    assert has_element?(
+             view,
+             "#act-26G00217 .act-change #term-26G00217-titoli-di-stato-button",
+             "BTP"
+           )
+
+    refute has_element?(view, "#act-26G00217 .act-change .glossary-term", "Gazzetta Ufficiale")
+  end
+
+  test "the glossary can be reached from the top of every page", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/")
+
+    {:ok, glossary, _html} =
+      view |> element("#nav-glossary") |> render_click() |> follow_redirect(conn, ~p"/glossario")
+
+    assert has_element?(glossary, "#nav-glossary")
+    assert has_element?(glossary, "#aifa dd", "Agenzia italiana del farmaco")
+  end
+
   test "an unusual act type is shown without a definition", %{conn: conn} do
     published_in_gazzetta([law(heading: "ATTO STRANO 9 ottobre 2026")])
 

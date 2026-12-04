@@ -157,14 +157,28 @@ defmodule GazzettaPerTuttiWeb.ActsLive do
   attr :act, Act, required: true
 
   defp act_card(assigns) do
+    assigns =
+      case assigns.act do
+        %Act{summary: summary, changes: changes} = act when is_binary(summary) ->
+          [summary | changes] = Glossary.annotate([summary | changes || []], act)
+          assign(assigns, summary: summary, changes: changes)
+
+        _waiting ->
+          assign(assigns, summary: nil, changes: [])
+      end
+
     ~H"""
-    <article class={[
-      "group rounded-2xl border bg-white p-6 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md dark:bg-stone-900",
-      if(@act.law,
-        do: "border-emerald-200 dark:border-emerald-900/60",
-        else: "border-stone-200 dark:border-stone-800"
-      )
-    ]}>
+    <article class={
+      [
+        "group relative rounded-2xl border bg-white p-6 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md dark:bg-stone-900",
+        # An open definition can reach past the card: keep it above the next one.
+        "has-[[aria-expanded=true]]:z-20 has-[details[open]]:z-20",
+        if(@act.law,
+          do: "border-emerald-200 dark:border-emerald-900/60",
+          else: "border-stone-200 dark:border-stone-800"
+        )
+      ]
+    }>
       <header class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
         <.act_type act={@act} />
         <time datetime={Date.to_iso8601(@act.published_on)} class="text-stone-500 dark:text-stone-400">
@@ -179,25 +193,25 @@ defmodule GazzettaPerTuttiWeb.ActsLive do
         {@act.title}
       </h2>
 
-      <%= if @act.summary do %>
+      <%= if @summary do %>
         <p class="act-summary mt-4 leading-relaxed text-stone-700 dark:text-stone-300">
-          {@act.summary}
+          <.explained segments={@summary} code={@act.code} />
         </p>
 
-        <section :if={@act.changes not in [nil, []]} class="act-changes mt-5">
+        <section :if={@changes != []} class="act-changes mt-5">
           <h3 class="text-xs font-semibold uppercase tracking-wide text-stone-400">
             Cosa cambia
           </h3>
           <ul class="mt-2 space-y-2">
             <li
-              :for={change <- @act.changes}
+              :for={change <- @changes}
               class="act-change flex gap-3 leading-relaxed text-stone-700 dark:text-stone-300"
             >
               <span
                 aria-hidden="true"
                 class="mt-2.5 size-1.5 shrink-0 rounded-full bg-emerald-500 dark:bg-emerald-400"
               ></span>
-              <span>{change}</span>
+              <span><.explained segments={change} code={@act.code} /></span>
             </li>
           </ul>
         </section>
@@ -223,6 +237,51 @@ defmodule GazzettaPerTuttiWeb.ActsLive do
       </a>
     </article>
     """
+  end
+
+  attr :segments, :list, required: true
+  attr :code, :string, required: true
+
+  # On one line, unformatted: whitespace around a term would show before punctuation.
+  defp explained(assigns) do
+    ~H"""
+    <span phx-no-format><%= for segment <- @segments do %><%= case segment do %><% {text, entry} -> %><.glossary_term text={text} entry={entry} id={"term-#{@code}-#{entry.id}"} /><% text -> %>{text}<% end %><% end %></span>
+    """
+  end
+
+  attr :id, :string, required: true
+  attr :text, :string, required: true
+  attr :entry, :map, required: true
+
+  # The definition opens below the line of the term, as wide as the card (its
+  # positioned ancestor), so it never runs off a narrow screen.
+  defp glossary_term(assigns) do
+    ~H"""
+    <span
+      class="glossary-term"
+      phx-click-away={hide_term(@id)}
+      phx-window-keydown={hide_term(@id)}
+      phx-key="Escape"
+      phx-no-format
+    ><button
+        type="button"
+        id={"#{@id}-button"}
+        aria-expanded="false"
+        aria-controls={@id}
+        phx-click={JS.toggle(to: "##{@id}") |> JS.toggle_attribute({"aria-expanded", "true", "false"})}
+        class="cursor-help rounded-sm underline decoration-emerald-500/70 decoration-dotted decoration-2 underline-offset-4 transition hover:bg-emerald-50 hover:decoration-emerald-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:decoration-emerald-400/70 dark:hover:bg-emerald-950/60"
+      >{@text}</button><span
+        id={@id}
+        class="glossary-definition absolute inset-x-4 z-10 mt-2 hidden rounded-xl border border-stone-200 bg-white p-4 text-sm leading-relaxed text-stone-700 shadow-lg sm:inset-x-6 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200"
+      ><span class="block font-semibold text-stone-900 dark:text-stone-50">{@entry.term}</span><span class="mt-1 block">{@entry.definition}</span><.link
+          navigate={~p"/glossario##{@entry.id}"}
+          class="mt-2 inline-block text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-400"
+        >Altre parole nel glossario</.link></span></span>
+    """
+  end
+
+  defp hide_term(id) do
+    JS.hide(to: "##{id}") |> JS.set_attribute({"aria-expanded", "false"}, to: "##{id}-button")
   end
 
   attr :act, Act, required: true

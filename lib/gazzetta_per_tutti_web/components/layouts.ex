@@ -39,12 +39,23 @@ defmodule GazzettaPerTuttiWeb.Layouts do
       <div class="mx-auto flex max-w-3xl items-center justify-between px-4 py-4 sm:px-6">
         <a
           href="/"
-          class="flex items-center gap-2 font-serif text-lg font-semibold text-stone-900 dark:text-stone-50"
+          class="flex items-center gap-2 whitespace-nowrap font-serif text-lg font-semibold text-stone-900 dark:text-stone-50"
         >
           <span class="grid size-8 place-items-center rounded-lg bg-emerald-700 text-sm text-white">G</span>
           Gazzetta per tutti
         </a>
-        <.theme_toggle />
+        <div class="flex items-center gap-2 sm:gap-4">
+          <.link
+            id="nav-glossary"
+            navigate={~p"/glossario"}
+            title="Glossario"
+            class="flex items-center gap-1.5 rounded-full p-2 text-sm font-medium text-stone-600 transition hover:bg-stone-200/70 hover:text-stone-900 sm:px-3 sm:py-1.5 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100"
+          >
+            <.icon name="hero-book-open" class="size-5 sm:size-4" />
+            <span class="sr-only sm:not-sr-only">Glossario</span>
+          </.link>
+          <.theme_toggle />
+        </div>
       </div>
     </header>
 
