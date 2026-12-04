@@ -5,7 +5,8 @@ defmodule GazzettaPerTutti.Gazzetta.Website do
     * `/30giorni/serie_generale` lists the issues of the last 30 days
     * `/eli/gu/{date}/{number}/SG/html` lists the acts of an issue
     * `/atto/vediMenuHTML` links the articles of an act, each with its text
-      in `.dettaglio_atto_testo`
+      in `.dettaglio_atto_testo`. Acts without articles, like most notices,
+      get the whole text on that same page instead, in `.wrapper_pre pre`
   """
   @behaviour GazzettaPerTutti.Gazzetta
 
@@ -37,9 +38,14 @@ defmodule GazzettaPerTutti.Gazzetta.Website do
       tipoVigenza: "originario"
     ]
 
-    with {:ok, menu} <- get("/atto/vediMenuHTML", params: menu_params),
-         {:ok, articles} <- fetch_articles(article_paths(menu)) do
-      {:ok, Enum.join(articles, "\n\n")}
+    with {:ok, menu} <- get("/atto/vediMenuHTML", params: menu_params) do
+      case article_paths(menu) do
+        [] ->
+          {:ok, text_in(menu, ".wrapper_pre pre")}
+
+        paths ->
+          with {:ok, articles} <- fetch_articles(paths), do: {:ok, Enum.join(articles, "\n\n")}
+      end
     end
   end
 
@@ -137,7 +143,7 @@ defmodule GazzettaPerTutti.Gazzetta.Website do
     paths
     |> Enum.reduce_while({:ok, []}, fn path, {:ok, texts} ->
       case get(path) do
-        {:ok, page} -> {:cont, {:ok, [article_text(page) | texts]}}
+        {:ok, page} -> {:cont, {:ok, [text_in(page, ".dettaglio_atto_testo") | texts]}}
         error -> {:halt, error}
       end
     end)
@@ -147,10 +153,10 @@ defmodule GazzettaPerTutti.Gazzetta.Website do
     end
   end
 
-  defp article_text(page) do
+  defp text_in(page, selector) do
     page
     |> LazyHTML.from_document()
-    |> LazyHTML.query(".dettaglio_atto_testo")
+    |> LazyHTML.query(selector)
     |> LazyHTML.text()
     |> String.replace(" ", " ")
     |> String.split("\n")

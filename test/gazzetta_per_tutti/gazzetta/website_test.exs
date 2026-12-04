@@ -4,6 +4,7 @@ defmodule GazzettaPerTutti.Gazzetta.WebsiteTest do
 
   import GazzettaPerTutti.ActsFixtures, only: [fixture: 1, ministerial_decree: 0]
 
+  alias GazzettaPerTutti.Act
   alias GazzettaPerTutti.Gazzetta.Website
 
   defp gazzetta_online do
@@ -133,6 +134,29 @@ defmodule GazzettaPerTutti.Gazzetta.WebsiteTest do
       assert text =~ "Art. 2\n1. L'aliquota da applicare"
       assert text =~ "periodo 1° gennaio-31 dicembre 2027."
       assert text =~ "Allegato A"
+      refute text =~ "<"
+    end
+
+    test "reads the whole text of an act without articles, like a notice" do
+      Req.Test.stub(Website, fn %{request_path: "/atto/vediMenuHTML"} = conn ->
+        Req.Test.html(conn, fixture("act_complete_26A06305.html"))
+      end)
+
+      notice =
+        Act.new(
+          code: "26A06305",
+          heading: "COMUNICATO",
+          title:
+            "Autorizzazione all'importazione parallela del medicinale per uso umano «Bisolvon»",
+          url: "https://www.gazzettaufficiale.it/eli/id/2026/12/03/26A06305/SG",
+          published_on: ~D[2026-12-03]
+        )
+
+      assert {:ok, text} = Website.full_text(notice)
+
+      assert text =~ ~r/^Estratto determina IP n. 710 del 19 novembre 2026\n/
+      assert text =~ "Importatore: New Pharmashop S.r.l."
+      refute text =~ "(26A06305)"
       refute text =~ "<"
     end
 
