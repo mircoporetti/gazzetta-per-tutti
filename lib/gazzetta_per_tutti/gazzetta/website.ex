@@ -3,6 +3,7 @@ defmodule GazzettaPerTutti.Gazzetta.Website do
   Scrapes gazzettaufficiale.it, which has no API:
 
     * `/30giorni/serie_generale` lists the issues of the last 30 days
+    * `/ricercaArchivioCompleto/serie_generale/{year}` lists all the issues of a year
     * `/eli/gu/{date}/{number}/SG/html` lists the acts of an issue
     * `/atto/vediMenuHTML` links the articles of an act, each with its text
       in `.dettaglio_atto_testo`. Acts without articles, like most notices,
@@ -21,11 +22,33 @@ defmodule GazzettaPerTutti.Gazzetta.Website do
 
   @impl true
   def recent_acts do
-    with {:ok, list} <- get("/30giorni/serie_generale") do
-      case recent_issues(list) do
-        [] -> {:error, :no_issues_found}
-        issues -> fetch_issues(issues)
+    with {:ok, list} <- get("/30giorni/serie_generale"),
+         {:ok, issues} <- issues_in(list, "a.elenco_ugazzette") do
+      issues |> Enum.take(-@recent_issues) |> fetch_issues()
+    end
+  end
+
+  @impl true
+  def acts_published_between(%Date{} = from, %Date{} = to) do
+    {first, last} = {issue_path_date(from), issue_path_date(to)}
+
+    from.year..to.year//1
+    |> Enum.reduce_while({:ok, []}, fn year, {:ok, issues} ->
+      with {:ok, archive} <- get("/ricercaArchivioCompleto/serie_generale/#{year}"),
+           {:ok, year_issues} <- issues_in(archive, "a.elenco_gazzette") do
+        {:cont, {:ok, issues ++ year_issues}}
+      else
+        error -> {:halt, error}
       end
+    end)
+    |> case do
+      {:ok, issues} ->
+        issues
+        |> Enum.filter(fn {date, _number} -> date >= first and date <= last end)
+        |> fetch_issues()
+
+      error ->
+        error
     end
   end
 
@@ -49,10 +72,10 @@ defmodule GazzettaPerTutti.Gazzetta.Website do
     end
   end
 
-  defp recent_issues(list) do
-    list
+  defp issues_in(page, selector) do
+    page
     |> LazyHTML.from_document()
-    |> LazyHTML.query("a.elenco_ugazzette")
+    |> LazyHTML.query(selector)
     |> LazyHTML.attribute("href")
     |> Enum.flat_map(fn href ->
       case Regex.run(@issue_link, href) do
@@ -62,8 +85,13 @@ defmodule GazzettaPerTutti.Gazzetta.Website do
     end)
     |> Enum.uniq()
     |> Enum.sort_by(fn {date, number} -> {date, String.to_integer(number)} end)
-    |> Enum.take(-@recent_issues)
+    |> case do
+      [] -> {:error, :no_issues_found}
+      issues -> {:ok, issues}
+    end
   end
+
+  defp issue_path_date(date), do: Calendar.strftime(date, "%Y/%m/%d")
 
   # Sequential on purpose, to be gentle with the Gazzetta.
   defp fetch_issues(issues) do
@@ -114,8 +142,6 @@ defmodule GazzettaPerTutti.Gazzetta.Website do
     end
   end
 
-  # "DECRETO 20 ottobre 2026 Misure del diritto speciale ... di Livigno. (26A05686) Pag. 1"
-  # -> "Misure del diritto speciale ... di Livigno."
   defp official_title(node, heading, code) do
     node
     |> LazyHTML.text()

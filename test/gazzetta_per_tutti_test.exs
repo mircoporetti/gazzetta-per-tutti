@@ -128,6 +128,49 @@ defmodule GazzettaPerTuttiTest do
     end
   end
 
+  describe "import_issues/2" do
+    test "stores the acts of past issues, to be explained by the next check" do
+      GazzettaPerTutti.subscribe()
+
+      stub(GazzettaMock, :acts_published_between, fn ~D[2026-10-01], ~D[2026-10-31] ->
+        {:ok, [law(), ministerial_decree()]}
+      end)
+
+      assert {:ok, %{new: 2}} = GazzettaPerTutti.import_issues(~D[2026-10-01], ~D[2026-10-31])
+      assert [%{summary: nil}, %{summary: nil}] = GazzettaPerTutti.list_acts()
+      refute_received {:act_published, _act}
+
+      published_in_gazzetta([])
+      full_text_available()
+      explained_as(fn _act, _text -> {:ok, explanation("Spiegazione")} end)
+
+      assert {:ok, %{new: 0, explained: 2}} = GazzettaPerTutti.check_new_acts()
+    end
+
+    test "skips the acts already stored" do
+      published_in_gazzetta([law()])
+      full_text_available()
+      explained_as(fn _act, _text -> {:ok, explanation("Spiegazione")} end)
+      {:ok, _} = GazzettaPerTutti.check_new_acts()
+
+      stub(GazzettaMock, :acts_published_between, fn _from, _to ->
+        {:ok, [law(), ministerial_decree()]}
+      end)
+
+      assert {:ok, %{new: 1}} = GazzettaPerTutti.import_issues(~D[2026-10-01], ~D[2026-10-31])
+
+      assert [%{code: "26A05686", summary: nil}, %{code: "26G00217", summary: "Spiegazione"}] =
+               GazzettaPerTutti.list_acts()
+    end
+
+    test "when the Gazzetta is unreachable nothing is stored" do
+      stub(GazzettaMock, :acts_published_between, fn _from, _to -> {:error, :timeout} end)
+
+      assert {:error, :timeout} = GazzettaPerTutti.import_issues(~D[2026-10-01], ~D[2026-10-31])
+      assert GazzettaPerTutti.list_acts() == []
+    end
+  end
+
   describe "list_acts/1" do
     setup do
       published_in_gazzetta([

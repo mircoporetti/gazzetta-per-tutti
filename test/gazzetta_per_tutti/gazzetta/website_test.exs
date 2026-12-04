@@ -108,6 +108,59 @@ defmodule GazzettaPerTutti.Gazzetta.WebsiteTest do
     end
   end
 
+  describe "acts_published_between/2" do
+    defp archive_online(pages) do
+      test_pid = self()
+
+      Req.Test.stub(Website, fn conn ->
+        send(test_pid, {:requested, conn.request_path})
+        Req.Test.html(conn, Map.fetch!(pages, conn.request_path))
+      end)
+    end
+
+    test "lists every act of the issues published in the period, from the yearly archive" do
+      archive_online(%{
+        "/ricercaArchivioCompleto/serie_generale/2026" => fixture("archive_2026.html"),
+        "/eli/gu/2026/10/29/252/SG/html" => fixture("issue_252.html"),
+        "/eli/gu/2026/10/30/253/SG/html" => fixture("issue_253.html"),
+        "/eli/gu/2026/10/31/254/SG/html" => fixture("issue_254.html")
+      })
+
+      assert {:ok, acts} = Website.acts_published_between(~D[2026-10-29], ~D[2026-10-31])
+
+      assert length(acts) == 15 + 27 + 19
+      assert %{type: "Decreto legislativo", law: true} = find(acts, "26G00217")
+      refute_received {:requested, "/eli/gu/2026/10/28/251/SG/html"}
+      refute_received {:requested, "/eli/gu/2026/11/02/255/SG/html"}
+    end
+
+    test "reads the archive of each year in the period" do
+      archive_2025 = """
+      <a href="/gazzetta/serie_generale/caricaDettaglio?dataPubblicazioneGazzetta=2025-12-31&numeroGazzetta=302" class="elenco_gazzette">n. 302</a>
+      """
+
+      archive_online(%{
+        "/ricercaArchivioCompleto/serie_generale/2025" => archive_2025,
+        "/ricercaArchivioCompleto/serie_generale/2026" => fixture("archive_2026.html"),
+        "/eli/gu/2025/12/31/302/SG/html" => fixture("issue_252.html"),
+        "/eli/gu/2026/01/02/1/SG/html" => fixture("issue_253.html")
+      })
+
+      assert {:ok, [_ | _]} = Website.acts_published_between(~D[2025-12-31], ~D[2026-01-02])
+
+      assert_received {:requested, "/eli/gu/2025/12/31/302/SG/html"}
+      assert_received {:requested, "/eli/gu/2026/01/02/1/SG/html"}
+      refute_received {:requested, "/eli/gu/2026/01/03/2/SG/html"}
+    end
+
+    test "reports when the archive can't be read" do
+      Req.Test.stub(Website, &Plug.Conn.send_resp(&1, 503, "down"))
+
+      assert {:error, {:http_status, 503}} =
+               Website.acts_published_between(~D[2026-10-29], ~D[2026-10-31])
+    end
+  end
+
   describe "full_text/1" do
     test "joins the text of every article and annex of the act" do
       Req.Test.stub(Website, fn conn ->

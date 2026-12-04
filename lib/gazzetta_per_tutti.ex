@@ -23,6 +23,12 @@ defmodule GazzettaPerTutti do
     end
   end
 
+  def import_issues(%Date{} = from, %Date{} = to) do
+    with {:ok, published} <- gazzetta().acts_published_between(from, to) do
+      {:ok, %{new: length(repository().insert_new(published))}}
+    end
+  end
+
   def explain_pending do
     repository().list_unsummarized(@explanations_per_check)
     |> Task.async_stream(&explain/1,

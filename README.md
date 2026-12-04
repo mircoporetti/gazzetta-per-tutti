@@ -21,7 +21,7 @@ through ports (behaviours), whose adapters are chosen in config:
 
 | Port | Adapter | |
 |---|---|---|
-| `Gazzetta` | `Gazzetta.Website` | Issue and act pages of gazzettaufficiale.it (last 3 issues) |
+| `Gazzetta` | `Gazzetta.Website` | Issue and act pages of gazzettaufficiale.it (last 3 issues, or a period from the archive) |
 | `Summarizer` | `Summarizer.OpenAI` (default) | gpt-4o-mini via Chat Completions |
 | | `Summarizer.Claude` | Claude Haiku 5.5 via the Messages API |
 | `ActRepository` | `ActRepository.Postgres` | Ecto |
@@ -42,6 +42,18 @@ Pushes to `main` run the tests and push `ghcr.io/mircoporetti/gazzetta-per-tutti
 (`.github/workflows/deploy.yml`). Flux in the cluster (configured in the `homelab`
 repo, `clusters/hogwarts-kitchen/gazzetta`) picks up the new tag, commits it to
 `k8s/app` and applies it. Migrations run in an init container.
+
+To import the acts of past issues from the Gazzetta's yearly archive, run on the
+pod, for example for November 2026:
+
+```bash
+kubectl -n gazzetta exec deploy/gazzetta -c gazzetta -- \
+  bin/gazzetta_per_tutti rpc 'IO.inspect(GazzettaPerTutti.import_issues(~D[2026-11-01], ~D[2026-11-30]))'
+```
+
+The next checks explain them, 30 at a time and after newer acts; each one is a
+call to the language model. To explain them sooner, run
+`GazzettaPerTutti.explain_pending()` the same way.
 
 Secrets are applied by hand once: copy `k8s/app/secrets.example.yaml` to
 `k8s/app/secrets.yaml` (gitignored), fill it in, `kubectl apply -f k8s/app/secrets.yaml`.
