@@ -6,6 +6,18 @@
     <meta name="csrf-token" content={get_csrf_token()} />
     <.live_title default="Gazzetta per tutti" suffix=" · Gazzetta per tutti" phx-no-format>{assigns[:page_title]}</.live_title>
     <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title="Gazzetta per tutti"
+      href={~p"/feed.xml"}
+    />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title="Gazzetta per tutti · Tutti gli atti"
+      href={~p"/feed.xml?atti=tutti"}
+    />
     <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>
     </script>
     <script>

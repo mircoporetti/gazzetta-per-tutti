@@ -72,6 +72,7 @@ defmodule GazzettaPerTutti.ActRepository.Postgres do
   def list(opts) do
     ActRecord
     |> only_laws(Keyword.get(opts, :only_laws, false))
+    |> only_explained(Keyword.get(opts, :only_explained, false))
     |> most_recent_first()
     |> limit(^Keyword.get(opts, :limit, 20))
     |> offset(^Keyword.get(opts, :offset, 0))
@@ -81,6 +82,9 @@ defmodule GazzettaPerTutti.ActRepository.Postgres do
 
   defp only_laws(query, true), do: where(query, [r], r.law)
   defp only_laws(query, false), do: query
+
+  defp only_explained(query, true), do: where(query, [r], not is_nil(r.summary))
+  defp only_explained(query, false), do: query
 
   defp most_recent_first(query), do: order_by(query, [r], desc: r.published_on, desc: r.code)
 

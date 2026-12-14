@@ -196,6 +196,15 @@ defmodule GazzettaPerTuttiTest do
     test "is paginated" do
       assert ["26G00217"] = codes(GazzettaPerTutti.list_acts(limit: 1, offset: 1))
     end
+
+    test "can show only the acts already explained" do
+      Postgres.insert_new([law(code: "26G00230", published_on: ~D[2026-11-02])])
+
+      assert "26G00230" in codes(GazzettaPerTutti.list_acts())
+
+      assert ["26A05686", "26G00217", "26G00210"] =
+               codes(GazzettaPerTutti.list_acts(only_explained: true))
+    end
   end
 
   defp codes(acts), do: Enum.map(acts, & &1.code)

@@ -16,6 +16,7 @@ defmodule GazzettaPerTuttiWeb.Router do
 
   scope "/", GazzettaPerTuttiWeb do
     get "/health", HealthController, :show
+    get "/feed.xml", FeedController, :show
   end
 
   scope "/", GazzettaPerTuttiWeb do
