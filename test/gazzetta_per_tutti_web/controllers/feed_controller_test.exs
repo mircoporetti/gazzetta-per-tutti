@@ -1,5 +1,5 @@
 defmodule GazzettaPerTuttiWeb.FeedControllerTest do
-  use GazzettaPerTuttiWeb.ConnCase, async: true
+  use GazzettaPerTuttiWeb.ConnCase
 
   import Mox
   import GazzettaPerTutti.ActsFixtures

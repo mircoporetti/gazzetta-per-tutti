@@ -78,14 +78,26 @@ defmodule GazzettaPerTuttiWeb.ActsLive do
         </p>
       </section>
 
-      <nav
-        id="acts-filter"
-        aria-label="Filtra gli atti"
-        class="mb-8 inline-flex rounded-full bg-stone-200/70 p-1 dark:bg-stone-800"
-      >
-        <.filter_link id="filter-laws" patch={~p"/"} active={@only_laws}>Leggi e atti normativi</.filter_link>
-        <.filter_link id="filter-all" patch={~p"/?atti=tutti"} active={not @only_laws}>Tutti gli atti</.filter_link>
-      </nav>
+      <div class="mb-8 flex flex-wrap items-center justify-between gap-3">
+        <nav
+          id="acts-filter"
+          aria-label="Filtra gli atti"
+          class="inline-flex rounded-full bg-stone-200/70 p-1 dark:bg-stone-800"
+        >
+          <.filter_link id="filter-laws" patch={~p"/"} active={@only_laws}>Leggi e atti normativi</.filter_link>
+          <.filter_link id="filter-all" patch={~p"/?atti=tutti"} active={not @only_laws}>Tutti gli atti</.filter_link>
+        </nav>
+
+        <a
+          id="rss-feed"
+          href={if(@only_laws, do: ~p"/feed.xml", else: ~p"/feed.xml?atti=tutti")}
+          title="Copia questo indirizzo nella tua app di notizie (feed RSS)"
+          class="group/rss inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-stone-600 transition hover:bg-orange-50 hover:text-orange-700 dark:text-stone-400 dark:hover:bg-orange-950/40 dark:hover:text-orange-300"
+        >
+          <.icon name="hero-rss" class="size-4 text-orange-500 transition group-hover/rss:scale-110" />
+          Segui con RSS
+        </a>
+      </div>
 
       <div
         :if={@empty?}

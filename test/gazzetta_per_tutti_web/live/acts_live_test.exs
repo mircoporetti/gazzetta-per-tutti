@@ -87,6 +87,14 @@ defmodule GazzettaPerTuttiWeb.ActsLiveTest do
     refute has_element?(view, "#act-26A05686")
   end
 
+  test "a reader can follow the acts they are looking at with RSS", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/")
+    assert has_element?(view, ~s(#rss-feed[href="/feed.xml"]))
+
+    view |> element("#filter-all") |> render_click()
+    assert has_element?(view, ~s(#rss-feed[href="/feed.xml?atti=tutti"]))
+  end
+
   test "a reader can go back to older acts", %{conn: conn} do
     published_in_gazzetta(
       for n <- 1..25 do
