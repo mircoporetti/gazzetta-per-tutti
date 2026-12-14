@@ -44,6 +44,8 @@ defmodule GazzettaPerTuttiWeb.FeedControllerTest do
     doc = feed(conn, ~p"/feed.xml")
 
     assert texts(doc, "/rss/channel/title/text()") == ["Gazzetta per tutti"]
+    assert [icon] = texts(doc, "/rss/channel/image/url/text()")
+    assert icon =~ ~r"/images/icon-144(-[0-9a-f]+)?\.png"
 
     assert texts(doc, "//item/title/text()") == [
              "Decreto legislativo: Materiali di plastica riciclata a contatto con gli alimenti."

@@ -20,6 +20,12 @@ defmodule GazzettaPerTuttiWeb.FeedXML do
       tag("description", "Le nuove norme della Gazzetta Ufficiale, spiegate semplici."),
       tag("language", "it"),
       ~s(<atom:link href="#{escape(self_url)}" rel="self" type="application/rss+xml"/>),
+      # RSS 2.0 allows images up to 144 pixels wide; title and link must match the channel's.
+      "<image>",
+      tag("url", url(~p"/images/icon-144.png")),
+      tag("title", title),
+      tag("link", home),
+      "</image>",
       Enum.map(acts, &item/1),
       "</channel>",
       "</rss>"

@@ -2,7 +2,18 @@
 
 The new Italian laws, explained simply. Every few hours the app reads the latest
 issues of the Gazzetta Ufficiale (Serie Generale), stores the new acts and asks
-a language model (gpt-4o-mini by default) to explain each of them in a few plain sentences.
+a language model to explain each of them in a few plain sentences.
+
+## RSS feeds
+
+The explained acts are also published as RSS feeds. To follow them, add one of
+these addresses in any feed reader (Feedly, Inoreader, NetNewsWire, Thunderbird…):
+
+  * Laws only: `https://gazzetta-per-tutti.mircoporetti.me/feed.xml`
+  * All acts: `https://gazzetta-per-tutti.mircoporetti.me/feed.xml?atti=tutti`
+
+Each feed lists the 50 most recent acts that already have an explanation. Pasting
+just the site address also works, since the page links both feeds.
 
 ## Setup
 
