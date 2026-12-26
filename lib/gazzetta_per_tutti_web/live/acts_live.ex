@@ -229,7 +229,10 @@ defmodule GazzettaPerTuttiWeb.ActsLive do
         </section>
       <% else %>
         <p class="act-summary-pending mt-4 flex items-center gap-2 text-sm italic text-stone-400">
-          <.icon name="hero-sparkles" class="size-4 motion-safe:animate-pulse" />
+          <span
+            aria-hidden="true"
+            class="size-3.5 shrink-0 rounded-full border-2 border-stone-300 border-t-stone-500 motion-safe:animate-spin dark:border-stone-700 dark:border-t-stone-400"
+          ></span>
           Stiamo preparando la spiegazione…
         </p>
       <% end %>
