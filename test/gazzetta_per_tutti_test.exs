@@ -75,6 +75,30 @@ defmodule GazzettaPerTuttiTest do
       assert [%{summary: "Spiegazione"}] = GazzettaPerTutti.list_acts()
     end
 
+    test "an act the model keeps answering badly is tried a few times, then left alone" do
+      published_in_gazzetta([law()])
+      full_text_available()
+
+      expect(SummarizerMock, :summarize, 3, fn _act, _text -> {:error, :summary_too_short} end)
+
+      for _check <- 1..5, do: {:ok, %{explained: 0}} = GazzettaPerTutti.check_new_acts()
+
+      assert [%{summary: nil, explain_attempts: 3} = act] = GazzettaPerTutti.list_acts()
+      assert GazzettaPerTutti.Act.explanation_given_up?(act)
+    end
+
+    test "an act is retried for as long as the model is unreachable" do
+      published_in_gazzetta([law()])
+      full_text_available()
+
+      expect(SummarizerMock, :summarize, 5, fn _act, _text -> {:error, :overloaded} end)
+      for _check <- 1..5, do: {:ok, %{explained: 0}} = GazzettaPerTutti.check_new_acts()
+
+      expect(SummarizerMock, :summarize, fn _act, _text -> {:ok, explanation("Spiegazione")} end)
+      assert {:ok, %{explained: 1}} = GazzettaPerTutti.check_new_acts()
+      assert [%{summary: "Spiegazione", explain_attempts: 0}] = GazzettaPerTutti.list_acts()
+    end
+
     test "an act explained before the list of changes existed is explained again" do
       Postgres.insert_new([%{law() | summary: "Vecchia spiegazione"}])
       published_in_gazzetta([])

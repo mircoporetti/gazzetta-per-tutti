@@ -53,6 +53,18 @@ defmodule GazzettaPerTuttiWeb.ActsLiveTest do
            )
   end
 
+  test "an act the model could not explain points the reader to the official text", %{
+    conn: conn
+  } do
+    GazzettaPerTutti.ActRepository.Postgres.insert_new([%{law() | explain_attempts: 3}])
+
+    {:ok, view, _html} = live(conn, ~p"/")
+
+    assert has_element?(view, "#act-26G00217 .act-summary-unavailable")
+    refute has_element?(view, "#act-26G00217 .act-summary-pending")
+    assert has_element?(view, "#act-26G00217 a.act-source")
+  end
+
   test "an act explained without a headline keeps its official title as heading", %{conn: conn} do
     published_in_gazzetta([law()], explanation("Cambiano le regole."))
 

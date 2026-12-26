@@ -20,7 +20,8 @@ defmodule GazzettaPerTutti.ActRepository.Postgres do
     :headline,
     :summary,
     :changes,
-    :summarized_at
+    :summarized_at,
+    :explain_attempts
   ]
 
   @impl true
@@ -62,12 +63,20 @@ defmodule GazzettaPerTutti.ActRepository.Postgres do
   end
 
   @impl true
-  def list_unsummarized(limit) do
-    from(r in ActRecord, where: is_nil(r.changes))
+  def list_unsummarized(limit, max_attempts) do
+    from(r in ActRecord, where: is_nil(r.changes) and r.explain_attempts < ^max_attempts)
     |> most_recent_first()
     |> limit(^limit)
     |> Repo.all()
     |> Enum.map(&to_act/1)
+  end
+
+  @impl true
+  def count_failed_explanation(%Act{} = act) do
+    from(r in ActRecord, where: r.code == ^act.code)
+    |> Repo.update_all(inc: [explain_attempts: 1], set: [updated_at: DateTime.utc_now(:second)])
+
+    :ok
   end
 
   @impl true

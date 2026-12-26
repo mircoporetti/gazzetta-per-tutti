@@ -234,7 +234,16 @@ defmodule GazzettaPerTuttiWeb.ActsLive do
           </ul>
         </section>
       <% else %>
-        <p class="act-summary-pending mt-4 flex items-center gap-2 text-sm italic text-stone-400">
+        <p
+          :if={Act.explanation_given_up?(@act)}
+          class="act-summary-unavailable mt-4 text-sm italic text-stone-500 dark:text-stone-400"
+        >
+          Non siamo riusciti a spiegare questo atto: trovi tutto nel testo ufficiale.
+        </p>
+        <p
+          :if={not Act.explanation_given_up?(@act)}
+          class="act-summary-pending mt-4 flex items-center gap-2 text-sm italic text-stone-400"
+        >
           <span
             aria-hidden="true"
             class="size-3.5 shrink-0 rounded-full border-2 border-stone-300 border-t-stone-500 motion-safe:animate-spin dark:border-stone-700 dark:border-t-stone-400"

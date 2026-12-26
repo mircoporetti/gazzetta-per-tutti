@@ -15,6 +15,7 @@ defmodule GazzettaPerTutti.ActRepository.ActRecord do
     field :summary, :string
     field :changes, {:array, :string}
     field :summarized_at, :utc_datetime
+    field :explain_attempts, :integer, default: 0
 
     timestamps(type: :utc_datetime)
   end

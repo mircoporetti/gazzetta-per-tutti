@@ -12,7 +12,8 @@ defmodule GazzettaPerTutti.Act do
     :summary,
     :changes,
     :summarized_at,
-    law: false
+    law: false,
+    explain_attempts: 0
   ]
 
   @type t :: %__MODULE__{
@@ -27,7 +28,8 @@ defmodule GazzettaPerTutti.Act do
           summary: String.t() | nil,
           changes: [String.t()] | nil,
           summarized_at: DateTime.t() | nil,
-          law: boolean()
+          law: boolean(),
+          explain_attempts: non_neg_integer()
         }
 
   # In the "codice redazionale", G marks primary legislation and A everything else.
@@ -39,6 +41,15 @@ defmodule GazzettaPerTutti.Act do
     act = struct!(__MODULE__, attrs)
     %{act | type: type_from(act), law: Regex.match?(@law_code, act.code)}
   end
+
+  @doc "How many unusable answers from the model an act gets before it's no longer retried."
+  def max_explain_attempts, do: 3
+
+  @doc "True when the model kept giving unusable answers and the act is no longer retried."
+  def explanation_given_up?(%__MODULE__{changes: nil, explain_attempts: attempts}),
+    do: attempts >= max_explain_attempts()
+
+  def explanation_given_up?(%__MODULE__{}), do: false
 
   def summarize(%__MODULE__{} = act, explanation, at \\ DateTime.utc_now(:second)) do
     %{

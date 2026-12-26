@@ -66,6 +66,9 @@ defmodule GazzettaPerTutti.Summarizer.Prompt do
     """
   end
 
+  # "x" or "..." is not an explanation: even a single appointment takes more words.
+  @min_summary_words 5
+
   @doc """
   Turns the model's JSON answer into an explanation. A missing or blank
   headline is not an error: the card shows the official title instead.
@@ -74,7 +77,8 @@ defmodule GazzettaPerTutti.Summarizer.Prompt do
     with {:ok, %{"summary" => summary, "changes" => changes} = fields}
          when is_binary(summary) and is_list(changes) <- Jason.decode(answer),
          true <- Enum.all?(changes, &is_binary/1),
-         summary when summary != "" <- String.trim(summary) do
+         summary when summary != "" <- String.trim(summary),
+         true <- word_count(summary) >= @min_summary_words || :summary_too_short do
       {:ok,
        %{
          headline: headline(fields["headline"]),
@@ -83,9 +87,12 @@ defmodule GazzettaPerTutti.Summarizer.Prompt do
        }}
     else
       "" -> {:error, :empty_summary}
+      :summary_too_short -> {:error, :summary_too_short}
       _invalid -> {:error, :invalid_answer}
     end
   end
+
+  defp word_count(text), do: text |> String.split() |> length()
 
   defp headline(headline) when is_binary(headline) do
     case headline |> String.trim() |> String.trim_trailing(".") do

@@ -30,7 +30,7 @@ defmodule GazzettaPerTutti do
   end
 
   def explain_pending do
-    repository().list_unsummarized(@explanations_per_check)
+    repository().list_unsummarized(@explanations_per_check, Act.max_explain_attempts())
     |> Task.async_stream(&explain/1,
       max_concurrency: 4,
       timeout: :timer.minutes(3),
@@ -53,9 +53,17 @@ defmodule GazzettaPerTutti do
     else
       {:error, reason} = error ->
         Logger.warning("Could not explain act #{act.code}: #{inspect(reason)}")
+        if unusable_answer?(reason), do: repository().count_failed_explanation(act)
         error
     end
   end
+
+  # The model answered, but badly: asking again may not help, so these are counted
+  # and capped. Outages (network, HTTP errors, a missing key) are retried freely.
+  defp unusable_answer?(reason),
+    do:
+      reason in [:invalid_answer, :empty_summary, :summary_too_short, :refusal] or
+        match?({:stop_reason, _}, reason) or match?({:finish_reason, _}, reason)
 
   defp broadcast(event, act) do
     Phoenix.PubSub.broadcast(GazzettaPerTutti.PubSub, @topic, {event, act})
