@@ -41,8 +41,7 @@ defmodule GazzettaPerTuttiWeb.Layouts do
           href="/"
           class="flex items-center gap-2 whitespace-nowrap font-serif text-lg font-semibold text-stone-900 dark:text-stone-50"
         >
-          <span class="grid size-8 place-items-center rounded-lg bg-emerald-700 text-sm text-white">G</span>
-          Gazzetta per tutti
+          <img src={~p"/images/icon.svg"} alt="" class="size-8" /> Gazzetta per tutti
         </a>
         <div class="flex items-center gap-2 sm:gap-4">
           <.link
