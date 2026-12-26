@@ -27,6 +27,8 @@ defmodule GazzettaPerTutti.Summarizer.Prompt do
 
   In entrambi i campi usa italiano semplice e parole di tutti i giorni: niente \
   gergo legale, niente rimandi a commi, articoli o altre leggi, niente markdown.
+  Chiama ogni atto con il suo tipo esatto: un decreto-legge è sempre \
+  "decreto-legge", mai solo "decreto", anche quando una legge lo converte.
   Basati solo sul testo fornito. Se un'informazione non c'è, non inventarla.
   """
 
