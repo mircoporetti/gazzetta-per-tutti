@@ -195,6 +195,22 @@ defmodule GazzettaPerTuttiWeb.ActsLiveTest do
     refute has_element?(view, "#act-26G00217 .act-type")
   end
 
+  test "a link to the site shared on social networks shows a preview card", %{conn: conn} do
+    page = conn |> get(~p"/") |> html_response(200) |> LazyHTML.from_document()
+
+    meta = fn property ->
+      page |> LazyHTML.query(~s(meta[property="#{property}"])) |> LazyHTML.attribute("content")
+    end
+
+    assert ["Le nuove norme, spiegate semplici · Gazzetta per tutti"] = meta.("og:title")
+    assert [description] = meta.("og:description")
+    assert description =~ "Gazzetta Ufficiale"
+
+    assert [image_url] = meta.("og:image")
+    assert %URI{scheme: "http" <> _, path: image_path} = URI.parse(image_url)
+    assert conn |> recycle() |> get(image_path) |> response(200)
+  end
+
   test "a reader can open the glossary and get back to the acts", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/")
 

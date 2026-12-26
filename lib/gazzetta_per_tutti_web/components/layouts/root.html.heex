@@ -5,6 +5,34 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="csrf-token" content={get_csrf_token()} />
     <.live_title default="Gazzetta per tutti" suffix=" · Gazzetta per tutti" phx-no-format>{assigns[:page_title]}</.live_title>
+    <meta
+      name="description"
+      content="Ogni giorno leggiamo la Gazzetta Ufficiale e spieghiamo in poche righe cosa cambia, senza giuridichese."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Gazzetta per tutti" />
+    <meta property="og:locale" content="it_IT" />
+    <meta
+      property="og:title"
+      content={
+        if(assigns[:page_title],
+          do: "#{assigns[:page_title]} · Gazzetta per tutti",
+          else: "Gazzetta per tutti"
+        )
+      }
+    />
+    <meta
+      property="og:description"
+      content="Ogni giorno leggiamo la Gazzetta Ufficiale e spieghiamo in poche righe cosa cambia, senza giuridichese."
+    />
+    <meta property="og:image" content={url(~p"/images/og-image.png")} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Gazzetta per tutti: le nuove norme, spiegate semplici"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
     <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
     <link rel="icon" href={~p"/favicon.ico"} sizes="any" />
     <link rel="icon" type="image/svg+xml" href={~p"/images/icon.svg"} />
