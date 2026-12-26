@@ -8,6 +8,7 @@ defmodule GazzettaPerTutti.Act do
     :title,
     :url,
     :published_on,
+    :headline,
     :summary,
     :changes,
     :summarized_at,
@@ -22,6 +23,7 @@ defmodule GazzettaPerTutti.Act do
           title: String.t(),
           url: String.t(),
           published_on: Date.t(),
+          headline: String.t() | nil,
           summary: String.t() | nil,
           changes: [String.t()] | nil,
           summarized_at: DateTime.t() | nil,
@@ -39,7 +41,13 @@ defmodule GazzettaPerTutti.Act do
   end
 
   def summarize(%__MODULE__{} = act, explanation, at \\ DateTime.utc_now(:second)) do
-    %{act | summary: explanation.summary, changes: explanation.changes, summarized_at: at}
+    %{
+      act
+      | headline: Map.get(explanation, :headline),
+        summary: explanation.summary,
+        changes: explanation.changes,
+        summarized_at: at
+    }
   end
 
   defp type_from(%__MODULE__{heading: heading, issuer: issuer}) do

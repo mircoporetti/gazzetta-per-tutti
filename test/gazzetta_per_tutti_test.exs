@@ -26,14 +26,17 @@ defmodule GazzettaPerTuttiTest do
         assert act.code == "26G00217"
 
         {:ok,
-         explanation("Cambiano le regole per la plastica riciclata usata per il cibo.", [
-           "Le aziende possono usare più plastica riciclata negli imballaggi del cibo."
-         ])}
+         explanation(
+           "Cambiano le regole per la plastica riciclata usata per il cibo.",
+           ["Le aziende possono usare più plastica riciclata negli imballaggi del cibo."],
+           "Più plastica riciclata negli imballaggi del cibo"
+         )}
       end)
 
       assert {:ok, %{new: 1, explained: 1}} = GazzettaPerTutti.check_new_acts()
 
       assert [act] = GazzettaPerTutti.list_acts()
+      assert act.headline == "Più plastica riciclata negli imballaggi del cibo"
       assert act.summary == "Cambiano le regole per la plastica riciclata usata per il cibo."
 
       assert act.changes == [

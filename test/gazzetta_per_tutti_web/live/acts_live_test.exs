@@ -34,6 +34,34 @@ defmodule GazzettaPerTuttiWeb.ActsLiveTest do
            )
   end
 
+  test "a reader sees what an act is about in plain words, above its official title", %{
+    conn: conn
+  } do
+    published_in_gazzetta(
+      [law()],
+      explanation("Cambiano le regole.", [], "Più plastica riciclata negli imballaggi del cibo")
+    )
+
+    {:ok, view, _html} = live(conn, ~p"/")
+
+    assert has_element?(view, "#act-26G00217 h2", "Più plastica riciclata negli imballaggi")
+
+    assert has_element?(
+             view,
+             "#act-26G00217 .act-official-title",
+             "Materiali di plastica riciclata"
+           )
+  end
+
+  test "an act explained without a headline keeps its official title as heading", %{conn: conn} do
+    published_in_gazzetta([law()], explanation("Cambiano le regole."))
+
+    {:ok, view, _html} = live(conn, ~p"/")
+
+    assert has_element?(view, "#act-26G00217 h2", "Materiali di plastica riciclata")
+    refute has_element?(view, "#act-26G00217 .act-official-title")
+  end
+
   test "a reader sees the main changes of an act as a list", %{conn: conn} do
     published_in_gazzetta(
       [law()],

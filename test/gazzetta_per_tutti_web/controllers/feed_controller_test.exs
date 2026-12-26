@@ -62,6 +62,19 @@ defmodule GazzettaPerTuttiWeb.FeedControllerTest do
     assert description =~ "<li>Le aziende possono usare più plastica riciclata.</li>"
   end
 
+  test "a feed reader gets the plain headline as the item's title, when there is one", %{
+    conn: conn
+  } do
+    published_in_gazzetta(
+      [law()],
+      explanation("Cambiano le regole.", [], "Più plastica riciclata negli imballaggi del cibo")
+    )
+
+    assert texts(feed(conn, ~p"/feed.xml"), "//item/title/text()") == [
+             "Decreto legislativo: Più plastica riciclata negli imballaggi del cibo"
+           ]
+  end
+
   test "acts still waiting for their explanation are left out", %{conn: conn} do
     published_in_gazzetta([law()])
     Postgres.insert_new([law(code: "26G00230", published_on: ~D[2026-11-02])])

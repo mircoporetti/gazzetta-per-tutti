@@ -31,6 +31,21 @@ defmodule GazzettaPerTutti.Summarizer.PromptTest do
                Prompt.parse(answer)
     end
 
+    test "reads the plain headline, without a final full stop" do
+      answer =
+        ~s({"headline": " Più controlli sui giocattoli venduti online. ", "summary": "Ok", "changes": []})
+
+      assert {:ok, %{headline: "Più controlli sui giocattoli venduti online"}} =
+               Prompt.parse(answer)
+    end
+
+    test "a missing or blank headline leaves the official title in place" do
+      assert {:ok, %{headline: nil}} = Prompt.parse(~s({"summary": "Ok", "changes": []}))
+
+      assert {:ok, %{headline: nil}} =
+               Prompt.parse(~s({"headline": " ", "summary": "Ok", "changes": []}))
+    end
+
     test "an empty list of changes is a valid answer" do
       assert {:ok, %{changes: []}} = Prompt.parse(~s({"summary": "Una nomina.", "changes": []}))
     end

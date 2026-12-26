@@ -201,9 +201,15 @@ defmodule GazzettaPerTuttiWeb.ActsLive do
       <p :if={@act.issuer} class="mt-3 text-xs font-medium uppercase tracking-wide text-stone-400">
         {String.capitalize(@act.issuer)}
       </p>
-      <h2 class="mt-1 font-serif text-lg font-semibold leading-snug text-stone-900 dark:text-stone-100">
-        {@act.title}
+      <h2 class="act-headline mt-1 font-serif text-xl font-semibold leading-snug text-stone-900 dark:text-stone-100">
+        {@act.headline || @act.title}
       </h2>
+      <p
+        :if={@act.headline}
+        class="act-official-title mt-1.5 text-sm leading-snug text-stone-500 dark:text-stone-400"
+      >
+        {@act.title}
+      </p>
 
       <%= if @summary do %>
         <p class="act-summary mt-4 leading-relaxed text-stone-700 dark:text-stone-300">

@@ -54,7 +54,7 @@ defmodule GazzettaPerTutti.Summarizer.OpenAITest do
     assert %{"type" => "json_schema", "json_schema" => %{"strict" => true, "schema" => schema}} =
              body["response_format"]
 
-    assert schema["required"] == ["summary", "changes"]
+    assert schema["required"] == ["headline", "summary", "changes"]
     assert Enum.any?(body["messages"], &(&1["content"] =~ "Art. 1 Il testo della legge"))
   end
 

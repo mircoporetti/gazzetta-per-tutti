@@ -35,7 +35,7 @@ defmodule GazzettaPerTuttiWeb.FeedXML do
   defp item(%Act{} = act) do
     [
       "<item>",
-      tag("title", "#{act.type}: #{act.title}"),
+      tag("title", "#{act.type}: #{act.headline || act.title}"),
       tag("link", act.url),
       ~s(<guid isPermaLink="true">#{escape(act.url)}</guid>),
       tag("pubDate", Calendar.strftime(act.published_on, "%a, %d %b %Y 00:00:00 +0000")),

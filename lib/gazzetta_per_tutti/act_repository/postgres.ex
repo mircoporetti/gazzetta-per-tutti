@@ -17,6 +17,7 @@ defmodule GazzettaPerTutti.ActRepository.Postgres do
     :url,
     :law,
     :published_on,
+    :headline,
     :summary,
     :changes,
     :summarized_at
@@ -49,6 +50,7 @@ defmodule GazzettaPerTutti.ActRepository.Postgres do
     from(r in ActRecord, where: r.code == ^act.code)
     |> Repo.update_all(
       set: [
+        headline: act.headline,
         summary: act.summary,
         changes: act.changes,
         summarized_at: act.summarized_at,

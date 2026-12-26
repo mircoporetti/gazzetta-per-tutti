@@ -50,7 +50,10 @@ defmodule GazzettaPerTutti.Summarizer.ClaudeTest do
     assert Plug.Conn.get_req_header(conn, "anthropic-version") == ["2026-10-21"]
     assert %{"model" => "claude-haiku-5-5", "output_config" => %{"effort" => "low"}} = body
 
-    assert %{"type" => "json_schema", "schema" => %{"required" => ["summary", "changes"]}} =
+    assert %{
+             "type" => "json_schema",
+             "schema" => %{"required" => ["headline", "summary", "changes"]}
+           } =
              body["output_config"]["format"]
 
     assert [%{"role" => "user", "content" => content}] = body["messages"]
