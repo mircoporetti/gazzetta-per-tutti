@@ -31,13 +31,22 @@ defmodule GazzettaPerTuttiWeb.GlossaryLive do
         </p>
       </section>
 
-      <dl id="glossary" class="space-y-4">
+      <dl
+        id="glossary"
+        class="divide-y divide-stone-200 border-y border-stone-200 dark:divide-stone-800 dark:border-stone-800"
+      >
         <div
           :for={entry <- @entries}
           id={entry.id}
-          class="scroll-mt-24 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm transition target:border-emerald-300 target:ring-2 target:ring-emerald-200 dark:border-stone-800 dark:bg-stone-900 dark:target:border-emerald-700 dark:target:ring-emerald-900"
+          class={
+            [
+              "group/entry relative scroll-mt-24 py-6",
+              # Marks the term a reader arrived at from a definition on a card.
+              "before:absolute before:inset-y-6 before:-left-4 before:w-0.5 before:rounded-full before:bg-emerald-500 before:opacity-0 before:transition target:before:opacity-100"
+            ]
+          }
         >
-          <dt class="font-serif text-lg font-semibold text-stone-900 dark:text-stone-100">
+          <dt class="font-serif text-lg font-semibold text-stone-900 transition group-target/entry:text-emerald-700 dark:text-stone-100 dark:group-target/entry:text-emerald-400">
             {entry.term}
           </dt>
           <dd class="mt-1 leading-relaxed text-stone-700 dark:text-stone-300">{entry.definition}</dd>
