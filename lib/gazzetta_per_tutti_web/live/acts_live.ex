@@ -182,7 +182,7 @@ defmodule GazzettaPerTuttiWeb.ActsLive do
     ~H"""
     <article class={
       [
-        "group relative rounded-2xl border bg-white p-6 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md dark:bg-stone-900",
+        "relative rounded-2xl border bg-white p-6 shadow-sm dark:bg-stone-900",
         # An open definition can reach past the card: keep it above the next one.
         "has-[[aria-expanded=true]]:z-20 has-[details[open]]:z-20",
         if(@act.law,
@@ -238,12 +238,12 @@ defmodule GazzettaPerTuttiWeb.ActsLive do
         href={@act.url}
         target="_blank"
         rel="noopener noreferrer"
-        class="act-source mt-5 inline-flex items-center gap-1 text-sm font-medium text-emerald-700 hover:text-emerald-900 dark:text-emerald-400 dark:hover:text-emerald-300"
+        class="act-source group/source mt-5 inline-flex items-center gap-1 text-sm font-medium text-emerald-700 hover:text-emerald-900 dark:text-emerald-400 dark:hover:text-emerald-300"
       >
         Leggi il testo ufficiale
         <.icon
           name="hero-arrow-up-right-mini"
-          class="size-4 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+          class="size-4 transition group-hover/source:translate-x-0.5 group-hover/source:-translate-y-0.5"
         />
         <span class="sr-only">(si apre in una nuova scheda)</span>
       </a>
